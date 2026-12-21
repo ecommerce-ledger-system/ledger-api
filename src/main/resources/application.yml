@@ -1,0 +1,53 @@
+# 원장(ledger) 서비스. 외부 요청은 gateway(:8080)의 /api/v1/ledger/** 로 들어오고,
+# backend(:8081)는 /internal/ledger/** 를 직접 부른다.
+server:
+  port: ${PORT:8082}
+
+spring:
+  application:
+    name: ledger-api
+
+  # 파일 기반 H2. 재시작해도 ./data/ledger.mv.db 에 데이터가 남는다.
+  # 매 실행마다 초기화하려면 url 을 jdbc:h2:mem:ledger 로 바꾼다.
+  datasource:
+    url: jdbc:h2:file:./data/ledger;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  # http://localhost:8082/h2-console 에서 위 url 로 접속해 데이터를 직접 확인할 수 있다.
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+# http://localhost:8082/swagger-ui.html 에서 API를 보고 직접 호출해 볼 수 있다 (gateway 를 거치면 http://localhost:8080/swagger-ui.html).
+# 스펙 원본(JSON)은 http://localhost:8082/v3/api-docs
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    display-request-duration: true
+
+# 데모 데이터 지원 (backend 의 /api/v1/admin/demo-data 가 쓴다): 원장 초기화 내부 API(DELETE /internal/ledger/data)와
+# X-Clock-Override 헤더(과거 시각으로 기록). 인증이 없으므로 운영에서는 false 로 둔다.
+app:
+  demo-data:
+    enabled: true
+
+logging:
+  level:
+    root: INFO
+    com.ledger.api: DEBUG
+    org.hibernate.SQL: DEBUG
